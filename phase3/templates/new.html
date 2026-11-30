@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Add a new request</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; max-width: 46rem; }
+    form { display: grid; gap: 0.9rem; }
+    label { display: flex; flex-direction: column; font-size: 0.9rem; color: #333; gap: 4px; }
+    label small { color: #777; }
+    input, select { padding: 6px; font-size: 1rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .errors { color: #b00020; background: #fdecee; border: 1px solid #f3b8bf; padding: 0.6rem 1rem; }
+    .errors ul { margin: 0; padding-left: 1.2rem; }
+    .saved { color: #1b5e20; background: #e8f5e9; border: 1px solid #a5d6a7; padding: 0.6rem 1rem; }
+    button { padding: 8px 14px; font-size: 1rem; width: fit-content; }
+  </style>
+</head>
+<body>
+  <h1>Add a new service request</h1>
+  <p><a href="{{ url_for('index') }}">&laquo; Back to requests</a></p>
+
+  {% if saved %}
+    <div class="saved">
+      Request <strong>{{ saved }}</strong> was saved to the unified table.
+      <a href="{{ view_url }}">View requests added from this form</a>
+    </div>
+  {% endif %}
+
+  {% if errors %}
+    <div class="errors">
+      <strong>Please fix the following:</strong>
+      <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <form method="post">
+    <div class="row">
+      <label>Created date and time *
+        <input type="datetime-local" name="created" required
+               value="{{ values.created or default_created }}">
+      </label>
+      <label>Closed date and time <small>(optional)</small>
+        <input type="datetime-local" name="closed" value="{{ values.closed }}">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Status *
+        <select name="status" required>
+          <option value="">Choose...</option>
+          {% for value, label in status_choices.items() %}
+            <option value="{{ value }}" {% if value == values.status %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Channel *
+        <select name="channel" required>
+          <option value="">Choose...</option>
+          {% for o in options['channel'] %}
+            <option value="{{ o }}" {% if o == values.channel %}selected{% endif %}>{{ o }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <label>Request type *
+      <select name="request_type" required>
+        <option value="">Choose...</option>
+        {% for o in options['request_type'] %}
+          <option value="{{ o }}" {% if o == values.request_type %}selected{% endif %}>{{ o }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="row">
+      <label>Agency *
+        <select name="agency" required>
+          <option value="">Choose...</option>
+          {% for o in options['agency'] %}
+            <option value="{{ o }}" {% if o == values.agency %}selected{% endif %}>{{ o }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>ZIP code *
+        <input type="text" name="zip" required maxlength="5" pattern="[0-9]{5}"
+               placeholder="e.g. 90026" value="{{ values.zip }}">
+      </label>
+    </div>
+
+    <label>Address *
+      <input type="text" name="address" required maxlength="200" value="{{ values.address }}">
+    </label>
+
+    <div class="row">
+      <label>Latitude <small>(optional, needs longitude)</small>
+        <input type="number" name="latitude" step="any" min="-90" max="90" value="{{ values.latitude }}">
+      </label>
+      <label>Longitude <small>(optional, needs latitude)</small>
+        <input type="number" name="longitude" step="any" min="-180" max="180" value="{{ values.longitude }}">
+      </label>
+    </div>
+
+    <button type="submit">Save request</button>
+  </form>
+</body>
+</html>

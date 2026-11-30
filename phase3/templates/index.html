@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CS236 Service Requests</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+    th { background: #f3f3f3; }
+    tr:nth-child(even) { background: #fafafa; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: flex-end;
+               background: #f7f7f7; border: 1px solid #e2e2e2; padding: 0.8rem; margin: 0.8rem 0; }
+    .filters label { display: flex; flex-direction: column; font-size: 0.8rem; color: #444; gap: 3px; }
+    .filters select, .filters input[type=text], .filters input[type=date] { min-width: 9rem; padding: 3px; }
+    .errors { color: #b00020; margin: 0.5rem 0; }
+    .pager { margin: 0.8rem 0; display: flex; gap: 1.2rem; align-items: center; }
+    .pager span.disabled { color: #aaa; }
+  </style>
+</head>
+<body>
+  <h1>NYC 311 and LA MyLA311 Service Requests</h1>
+  <p><a href="{{ url_for('new_request') }}">+ Add a new request</a></p>
+
+  <form method="get">
+    <label>Dataset:
+      <select name="dataset" onchange="this.form.submit()">
+        {% for key, ds in datasets.items() %}
+          <option value="{{ key }}" {% if key == selected %}selected{% endif %}>{{ ds.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </form>
+
+  <form method="get" class="filters">
+    <input type="hidden" name="dataset" value="{{ selected }}">
+    <label>From date
+      <input type="date" name="date_from" value="{{ values.date_from }}">
+    </label>
+    <label>To date
+      <input type="date" name="date_to" value="{{ values.date_to }}">
+    </label>
+    {% for f in filters %}
+      <label>{{ f.label }}
+        {% if f.kind == "select" %}
+          <select name="{{ f.name }}">
+            <option value="">All</option>
+            {% for o in options[f.name] %}
+              <option value="{{ o }}" {% if o == values[f.name] %}selected{% endif %}>{{ o }}</option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <input type="text" name="{{ f.name }}" value="{{ values[f.name] }}"
+                 maxlength="5" placeholder="e.g. 90026">
+        {% endif %}
+      </label>
+    {% endfor %}
+    <button type="submit">Apply filters</button>
+    <a href="{{ clear_url }}">Clear filters</a>
+  </form>
+
+  {% for e in errors %}<div class="errors">{{ e }}</div>{% endfor %}
+
+  {% if total == 0 %}
+    <p>No requests match these filters.</p>
+  {% else %}
+    <p>Rows {{ '{:,}'.format(first_row) }} to {{ '{:,}'.format(last_row) }} of
+       {{ '{:,}'.format(total) }} matching requests, newest first.</p>
+  {% endif %}
+
+  {% macro pager(page, total_pages, prev_url, next_url) %}
+    <div class="pager">
+      {% if prev_url %}
+        <a href="{{ prev_url }}">&laquo; Previous</a>
+      {% else %}
+        <span class="disabled">&laquo; Previous</span>
+      {% endif %}
+      <span>Page {{ '{:,}'.format(page) }} of {{ '{:,}'.format(total_pages) }}</span>
+      {% if next_url %}
+        <a href="{{ next_url }}">Next &raquo;</a>
+      {% else %}
+        <span class="disabled">Next &raquo;</span>
+      {% endif %}
+    </div>
+  {% endmacro %}
+
+  {% if total > 0 %}
+    {{ pager(page, total_pages, prev_url, next_url) }}
+
+    <table>
+      <thead>
+        <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for v in row %}<td>{{ v if v is not none else "" }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {{ pager(page, total_pages, prev_url, next_url) }}
+  {% endif %}
+</body>
+</html>
